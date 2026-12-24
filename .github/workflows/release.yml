@@ -1,0 +1,22 @@
+name: 发布
+on:
+  push:
+    paths: [.github/workflows/release.yml]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+          SHA: 5b2173e37c832fa2a1e3b57d100459fcef706f4bc425d082d95062f4296ce562
+        run: |
+          set -e
+          id=$(gh api "repos/$R/releases" --jq '[.[]|select(.draft and .author.login!="github-actions[bot]")][0].id')
+          asset=$(gh api "repos/$R/releases/$id" --jq '.assets[0].id')
+          gh api "repos/$R/releases/$id" --jq .body > notes.md
+          gh api -H 'Accept: application/octet-stream' "repos/$R/releases/assets/$asset" > POQEE-1.0-setup.exe
+          echo "$SHA  POQEE-1.0-setup.exe" | sha256sum -c
+          gh release create v1.0 POQEE-1.0-setup.exe -R "$R" --draft --title '秦殇增强版 1.0' --notes-file notes.md --target main
